@@ -1,0 +1,260 @@
+<div id="umb-help-modal" class="umb-modal" hidden>
+  <div class="umb-help-backdrop" data-help-close></div>
+  <section class="umb-help-dialog" role="dialog" aria-modal="true" aria-labelledby="umb-help-title">
+    <header class="umb-help-dialog-head">
+      <div>
+        <b id="umb-help-title">Universal Macro Bridge 使用说明</b>
+        <div class="umb-muted">从连接接口到在提示词中使用宏 · 1.0.0</div>
+      </div>
+      <button type="button" class="menu_button" data-help-close>关闭</button>
+    </header>
+    <div class="umb-help-layout">
+      <nav class="umb-help-toc" aria-label="使用说明目录">
+        <b>目录</b>
+        <a href="#umb-help-quick">1. 快速创建第一个宏</a>
+        <a href="#umb-help-bridge">2. 选择正确的数据来源</a>
+        <a href="#umb-help-discovery">3. 发现接口与测试方法</a>
+        <a href="#umb-help-paths">4. 数据路径写法</a>
+        <a href="#umb-help-mappings">5. 多接口与多宏</a>
+        <a href="#umb-help-status">6. 状态检查与备用文本</a>
+        <a href="#umb-help-records">7. 数组 / 对象记录筛选</a>
+        <a href="#umb-help-path-filter">8. 保留与排除字段</a>
+        <a href="#umb-help-format">9. 输出格式与自定义模板</a>
+        <a href="#umb-help-regex">10. 正则清洗</a>
+        <a href="#umb-help-async">11. 异步接口的限制</a>
+        <a href="#umb-help-ejs">12. World Info / Prompt Template 与 EJS 联动</a>
+        <a href="#umb-help-backup">13. 保存、备份与界面状态</a>
+        <a href="#umb-help-troubleshoot">14. 常见问题排查</a>
+      </nav>
+      <div class="umb-help-content">
+        <section id="umb-help-quick">
+          <h3>1. 快速创建第一个宏</h3>
+          <p>最简单的流程只有四步。首次使用时，先不要改动状态检查、记录筛选、正则清洗等高级选项。</p>
+          <ol>
+            <li>在「全局对象路径」填写来源插件公开的 Bridge 名称，例如千千结的 <code>qqj_v3_public_bridge_v1</code>，点击「检测接口」。</li>
+            <li>在「发现的方法」中选择一个读取数据的方法，例如 <code>readMemory()</code>，点击「测试方法」。</li>
+            <li>在「识别到的数据路径」中选择需要的字段，例如 <code>text</code>。</li>
+            <li>填写宏名称，例如 <code>qqj_memory</code>，点击「创建宏」。宏名称只写名称本身，不要加花括号。</li>
+          </ol>
+          <p>随后在 SillyTavern 支持宏替换的位置写入 <code>{{qqj_memory}}</code>。可以先用宏卡片中的「用最近一次测试数据预览」检查输出是否符合预期。</p>
+          <p><b>新手建议：</b>先确保预览内容正确，再把宏放进提示词模板。不要一开始就同时启用多种筛选和清洗规则，否则不容易判断是哪项设置改变了结果。</p>
+        </section>
+
+        <section id="umb-help-bridge">
+          <h3>2. 选择正确的数据来源</h3>
+          <p>本扩展读取的是其他扩展主动公开在 <code>globalThis</code> 上的 JavaScript Bridge。它不会自动读取其他扩展的闭包变量、模块私有状态或 SillyTavern 最终拼装好的完整提示词。</p>
+          <p>用于跨插件共享记忆时，优先选择来源插件专门提供的「提示词快照」或「注入快照」方法，例如 <code>getPromptSnapshot()</code>，而不是未经处理的内部数据库对象。这样通常更接近来源插件本轮准备注入的内容。</p>
+          <p>需要区分：Bridge 快照与最终发给模型的 Prompt 并非同一层数据。SillyTavern 和其他扩展仍可能在后续阶段追加、包装、截断或修改提示词。</p>
+        </section>
+
+        <section id="umb-help-discovery">
+          <h3>3. 发现接口与测试方法</h3>
+          <ul>
+            <li><b>手动连接：</b>在「全局对象路径」填写完整属性路径，例如 <code>myExtension.memoryBridge</code>，再点击「检测接口」。</li>
+            <li><b>自动扫描：</b>点击「扫描 globalThis」，可调整扫描深度，并用关键词搜索结果。扫描结果是候选对象，不是酒馆的官方插件清单。</li>
+            <li><b>候选接口筛选：</b>「可能的外部插件接口」只是按对象是否具有公开方法作辅助筛选；某些合法 Bridge 可能不会被识别。</li>
+            <li><b>测试参数：</b>参数必须填写 JSON 数组。无参数使用 <code>[]</code>；一个字符串参数示例为 <code>["关键词"]</code>；两个参数示例为 <code>["关键词", 3]</code>。</li>
+          </ul>
+          <p>扫描只检查对象和方法，不会主动执行发现的方法。点击「测试方法」会真实调用所选方法，因此不要随意测试名称或用途不明、可能写入或删除数据的方法。</p>
+        </section>
+
+        <section id="umb-help-paths">
+          <h3>4. 数据路径写法</h3>
+          <table>
+            <thead><tr><th>写法</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td><code>@root</code></td><td>整个方法返回值</td></tr>
+              <tr><td><code>recall.text</code></td><td>对象的嵌套字段</td></tr>
+              <tr><td><code>memory.floors</code></td><td>整个数组</td></tr>
+              <tr><td><code>memory.floors[].summary</code></td><td>数组每项中的 summary 字段</td></tr>
+              <tr><td><code>memory.floors[0].summary</code></td><td>数组第 1 项的 summary 字段</td></tr>
+            </tbody>
+          </table>
+          <p>测试完成后，扩展会分析返回对象并列出发现的数据路径。路径下拉框只提供扫描到的候选项；也可以手动输入路径。若结果是数组，选择整个数组路径，再用「记录筛选」控制保留哪些记录。</p>
+        </section>
+
+        <section id="umb-help-mappings">
+          <h3>5. 多接口与多个宏</h3>
+          <p>每条宏配置都有自己独立的来源接口路径、方法、参数、数据路径和输出规则。创建宏时会保存当时选中的接口；之后切换顶部「全局对象路径」不会改变已有宏的来源。</p>
+          <p>宏卡片默认按来源接口分组。填写「自定义分类」后，该宏会移动到对应的自定义分组。例如可以把记忆摘要、人物状态和世界状态分别归类。</p>
+          <p>修改宏名称后，提示词中也要使用新名称，例如 <code>{{memory_summary}}</code>。同一个宏名不能与酒馆或其他扩展已经注册的宏重名。</p>
+        </section>
+
+        <section id="umb-help-status">
+          <h3>6. 状态检查与备用文本</h3>
+          <p>有些接口会返回 <code>{"status":"ready","data":{...}}</code>。如果接口调用成功不代表数据已经准备好，可以使用状态检查：路径填写 <code>status</code>，判断选「等于指定值」，预期值填写 <code>ready</code>。</p>
+          <ul>
+            <li><b>等于 / 不等于指定值：</b>将状态字段转成文本后与预期值比较。</li>
+            <li><b>路径存在：</b>只检查目标路径是否存在。</li>
+            <li><b>为真值 / 为假值：</b>按 JavaScript 布尔值规则判断。</li>
+            <li><b>非空 / 为空：</b>检查值是否为 undefined、null 或空字符串。</li>
+          </ul>
+          <p>状态路径留空表示不执行状态检查。「未获取到数据时返回」可填写备用文本；数据不存在、状态不满足或筛选结果为空时，会返回该备用文本。留空则返回空文本。</p>
+        </section>
+
+        <section id="umb-help-records">
+          <h3>7. 数组 / 对象记录筛选</h3>
+          <p>「记录筛选（数组 / 对象）」用于按字段值选择记录。字段路径可写 <code>name</code> 或 <code>meta.updatedAt</code>。可添加多条条件，并选择 AND（全部满足）或 OR（满足任一）。</p>
+          <p><b>可用条件：</b>等于、不等于、包含、开头是、结尾是、存在、不存在、为真值、为假值、大于、大于等于、小于、小于等于、正则匹配。</p>
+          <p><b>值类型：</b>文本、数字、布尔值、Null。比较数字时选择数字类型；布尔值填写 <code>true</code> 或 <code>false</code>；「存在 / 不存在」和「为真值 / 为假值」不需要比较值。</p>
+          <p><b>处理顺序：</b>先按字段条件筛选；再按当前位置保留或删除开头 / 结尾 N 条；最后选择全部匹配记录、第一条匹配记录或按时间选最新记录；如填写「提取字段」，则输出该字段而不是整条记录。</p>
+          <ul>
+            <li><b>只保留开头 / 结尾 N 条：</b>按数组当前排列顺序截取。</li>
+            <li><b>去掉开头 / 结尾 N 条：</b>按数组当前排列顺序删除。</li>
+            <li><b>按时间字段选最新一条：</b>填写排序路径，例如 <code>updatedAt</code>。支持数字、数字字符串和可解析的日期时间字符串；比较字段数值或时间戳，不依赖数组顺序。</li>
+            <li><b>按时间挑最新的非空字段：</b>先排除提取字段为空的记录，再按时间字段选最新记录。</li>
+          </ul>
+          <p>如果数据路径指向普通对象而不是数组，字段条件仍可决定是否保留整个对象；对象只有一条记录，因此首尾 N 条和多条记录之间的最新排序不适用。</p>
+        </section>
+
+        <section id="umb-help-path-filter">
+          <h3>8. 保留与排除字段</h3>
+          <p>在「状态检查与数据过滤」中，每行填写一条路径规则。规则相对于这条宏选中的数据节点，而不是相对于完整 Bridge 路径。例如选择 <code>memory.floors</code> 后，规则直接从数组项开始匹配。</p>
+          <ul>
+            <li><code>summary</code>：保留或排除任意深度的同名字段。</li>
+            <li><code>*.internalId</code>：匹配单层子对象中的 internalId。</li>
+            <li><code>**.metadata</code>：匹配任意嵌套层级中的 metadata。</li>
+            <li><code>people[].name</code>：匹配数组项中的 name 字段。</li>
+          </ul>
+          <p>保留路径留空时不启用白名单；填写保留路径后，只有命中的字段及其必要的父容器会保留。排除路径优先级更高。支持 <code>*</code> 单层通配符、<code>**</code> 跨层通配符和 <code>[]</code> 数组通配符。</p>
+          <p>如果填写了「提取字段」，原始记录会先投影成新值结构，因此原记录路径规则不会再应用到投影结果。自定义模板则会对模板输入数据应用路径规则。</p>
+        </section>
+
+        <section id="umb-help-format">
+          <h3>9. 输出格式与自定义模板</h3>
+          <table>
+            <thead><tr><th>格式</th><th>行为与适用场景</th></tr></thead>
+            <tbody>
+              <tr><td><b>自动</b></td><td>字符串、数字、布尔值直接输出；对象和数组输出 JSON。</td></tr>
+              <tr><td><b>文本</b></td><td>数组逐项拼接；顶层对象仍输出 JSON。适合已经是文本的摘要。</td></tr>
+              <tr><td><b>结构化文本</b></td><td>递归输出「字段名：字段值」，适合希望模型直接阅读字段内容时使用。</td></tr>
+              <tr><td><b>格式化 JSON</b></td><td>输出带缩进的 JSON，适合需要保留明确结构时使用。</td></tr>
+              <tr><td><b>自定义模板</b></td><td>按模板指定字段和排版，适合只保留部分内容或为每条记录添加标题。</td></tr>
+            </tbody>
+          </table>
+          <p>对象模板示例：</p>
+          <pre>姓名：{{name}}
+描述：{{description}}
+关系：{{relationship}}</pre>
+          <p>数组项目模板示例：</p>
+          <pre>第 {{@index}} 项：{{summary}}</pre>
+          <p>支持 <code>{{name}}</code>、嵌套路径 <code>{{profile.name}}</code>、当前项目 <code>{{this}}</code> 和数组序号 <code>{{@index}}</code>（从 1 开始）。占位符也支持默认值，例如 <code>{{description || '暂无描述'}}</code>。默认值在字段为 undefined、null、空字符串或空数组时使用；<code>0</code> 和 <code>false</code> 是有效值。</p>
+          <p>模板只负责取值和排版，不支持 if / each 条件语句。数组筛选请使用「记录筛选」。数组元素分隔符和对象字段分隔符可输入 <code>\n</code> 换行、<code>\n\n</code> 空一行或 <code>\t</code> 制表符。开启「忽略 null / undefined / 空值」可省略空内容。</p>
+        </section>
+
+        <section id="umb-help-regex">
+          <h3>10. 正则清洗</h3>
+          <p>可以添加多条正则规则，按界面顺序依次处理：</p>
+          <ul>
+            <li><b>Value：</b>清洗数据文本；模板格式下会在模板渲染后清洗整段输出。</li>
+            <li><b>Key：</b>清洗对象字段名；模板变量仍使用原始字段路径。</li>
+            <li><b>Key + Value：</b>同时处理字段名与文本内容。</li>
+          </ul>
+          <p>支持 <code>g</code>、<code>i</code>、<code>m</code>、<code>s</code>、<code>u</code>、<code>y</code> 标志。例如可将开头的固定前缀替换为空。无效正则会报错。</p>
+          <p><b>性能提醒：</b>JavaScript 正则表达式同步执行。复杂或存在灾难性回溯风险的表达式可能卡住界面或宏处理；请优先使用简单规则，并先在短文本上测试来源不明的正则。</p>
+        </section>
+
+        <section id="umb-help-async">
+          <h3>11. 异步接口的限制</h3>
+          <p>SillyTavern 自定义宏的处理器需要同步返回文本，不能等待 Promise。因此：</p>
+          <ul>
+            <li>同步 Bridge 方法：宏展开时直接调用方法并处理当次返回值。</li>
+            <li>异步 Bridge 方法：测试时会等待 Promise 完成并缓存结果；宏展开时读取最近一次已完成的缓存，同时在后台按频率限制尝试刷新。</li>
+            <li>首次还没有缓存时：宏会输出备用文本或空文本，等异步结果完成后，再次展开宏才会使用新结果。</li>
+          </ul>
+          <p>需要主动更新异步结果时，可以重新选择方法并点击「测试方法」。预览按钮使用最近一次匹配的测试结果；如果方法、参数或来源接口与该宏不匹配，需要切换到对应接口并重新测试。</p>
+        </section>
+
+        <section id="umb-help-ejs">
+          <h3>12. World Info / Prompt Template 与 EJS 联动</h3>
+          <p>Universal Macro Bridge 通过 SillyTavern 的官方自定义宏注册机制注册宏。它负责把宏加入酒馆的宏注册表，但不会主动扫描、改写所有扩展的文本框。只有当某段文本实际经过 SillyTavern 的宏替换流程时，其中的 <code>{{bbsTime}}</code> 才会被处理；如果某个界面只是显示字符串，或某个扩展自行拼接文本而没有调用宏替换，宏就会原样保留。</p>
+          <div class="umb-help umb-help-block">
+            <b>先理解“支持宏”的含义</b>
+            <ul>
+              <li><b>酒馆原生 World Info 提示词构建：</b>当前核心实现的 <code>getWorldInfoPrompt()</code> 会进入条目激活流程；被激活的条目内容在组成提示词结果前会经过 <code>substituteParams(entry.content)</code>。因此，正常经过这条原生提示词构建流程的条目，可以使用已注册的自定义宏。</li>
+              <li><b>读取原始 World Info 文件：</b>扩展也可以只读取世界书文件数据，再自行选择条目、拼接内容或生成提示词。单纯读取原始数据不等于执行宏替换；例如核心的 <code>loadWorldInfo()</code> 只负责加载 / 缓存世界书数据，本身不会替调用方执行条目宏替换。</li>
+              <li><b>第三方扩展自己的文本框或模板：</b>是否支持取决于它有没有把文本交给酒馆宏替换流程（或自行调用相应的替换方法）。不能仅凭它“使用了 World Info 数据”就保证宏一定生效。</li>
+            </ul>
+          </div>
+          <p><b>对第三方扩展的判断方法：</b>最直接的办法是在它实际使用的 World Info / 模板内容中临时放入一个简单宏，例如 <code>{{bbsTime}}</code>，查看预览或最终模板输出是否替换。若仍显示花括号原文，说明这个处理路径没有执行宏替换，或执行时机早于宏注册。若能替换，则说明该具体路径支持；这不自动代表同一扩展的其他文本框也支持。</p>
+          <p>可以把当前核心路径概括为：<code>getWorldInfoPrompt()</code> → 条目激活与处理 → <code>substituteParams(entry.content)</code> → 返回提示词内容。与之不同，<code>loadWorldInfo()</code> 只加载并缓存原始世界书数据。也就是说，你的猜测需要加一个限定：插件使用酒馆的 World Info 相关接口还不够，关键是它调用的是“原生提示词构建流程”，还是只读取了“原始世界书数据”。可以查看 <a href="https://github.com/SillyTavern/SillyTavern/blob/release/public/scripts/world-info.js" target="_blank" rel="noopener noreferrer">SillyTavern World Info 核心实现</a>、<a href="https://docs.sillytavern.app/usage/core-concepts/macros/" target="_blank" rel="noopener noreferrer">宏使用文档</a>和<a href="https://docs.sillytavern.app/for-contributors/writing-extensions/" target="_blank" rel="noopener noreferrer">扩展开发文档</a>。这些实现细节可能随酒馆版本调整；第三方扩展也可能采用不同的数据获取方式。</p>
+          <p>下面是一个经过实际联动测试的例子：从某个 Bridge 数据源中选取最后一条时间字符串，将它映射为 <code>bbsTime</code>，再把 EJS 测试模板放入 World Info 条目，由当前测试所经过的酒馆 / Prompt Template 处理链先替换宏，再执行 EJS。</p>
+          <ol>
+            <li>在 Universal Macro Bridge 中选择目标接口和方法。</li>
+            <li>使用记录筛选 / 位置处理选中时间字段所在记录中的最后一条时间字符串。</li>
+            <li>将输出注册为宏 <code>bbsTime</code>。</li>
+            <li>在 World Info 条目或 Prompt Template 的 EJS 模板中引用 <code>{{bbsTime}}</code>。</li>
+          </ol>
+          <p><b>完整测试示例：</b></p>
+          <pre>&lt;%
+  // 模拟宏：实际使用时可替换为真实数据来源
+  var bbsTime = '{{bbsTime}}';
+%&gt;
+
+&lt;!-- 方式1：直接输出 --&gt;
+&lt;p&gt;时间：&lt;%= bbsTime %&gt;&lt;/p&gt;
+
+&lt;!-- 方式2：参与字符串拼接 --&gt;
+&lt;p&gt;拼接：&lt;%= '发布于 ' + bbsTime %&gt;&lt;/p&gt;
+
+&lt;!-- 方式3：参与逻辑判断 --&gt;
+&lt;p&gt;
+  &lt;% if (bbsTime &amp;&amp; bbsTime.length &gt; 0) { %&gt;
+    宏有效，值为：&lt;%= bbsTime %&gt;
+  &lt;% } else { %&gt;
+    宏无效或为空
+  &lt;% } %&gt;
+&lt;/p&gt;
+
+&lt;!-- 方式4：格式化处理 --&gt;
+&lt;%
+  var t = bbsTime.split(/[\/\s:]/);
+  var formatted = t[0] + '年' + t[1] + '月' + t[2] + '日';
+%&gt;
+&lt;p&gt;格式化后：&lt;%= formatted %&gt;&lt;/p&gt;
+
+&lt;!-- 测空值 / 异常值 --&gt;
+&lt;p&gt;类型：&lt;%= typeof bbsTime %&gt;&lt;/p&gt;
+&lt;p&gt;长度：&lt;%= bbsTime ? bbsTime.length : 0 %&gt;&lt;/p&gt;
+&lt;p&gt;是否字面量占位符：&lt;%= /^\{\{.*\}\}$/.test(bbsTime) %&gt;&lt;/p&gt;</pre>
+          <p>当宏成功替换为 <code>2018/8/13 21:35</code> 时，这个例子得到的关键结果是：</p>
+          <pre>时间：2018/8/13 21:35
+拼接：发布于 2018/8/13 21:35
+宏有效，值为：2018/8/13 21:35
+格式化后：2018年8月13日
+类型：string
+长度：15
+是否字面量占位符：false</pre>
+          <p>这个测试验证了宏替换结果可以在该 EJS 使用场景中赋值给变量、参与字符串拼接、条件判断、字符串分割与格式化，也可以检查类型、长度以及宏是否仍为未替换的字面量占位符。</p>
+          <p><b>重要：EJS 字符串安全。</b>上面的 <code>var bbsTime = '{{bbsTime}}';</code> 适用于本例中受控的日期时间字符串，不应直接用于任意第三方文本或记忆摘要。如果宏值包含单引号、反斜杠、换行符或其他 JavaScript 字符串特殊字符，可能破坏字符串字面量；不要把不可信文本直接拼进可执行的 EJS / JavaScript 代码。传递任意文本时，应使用模板引擎提供的安全数据绑定或正确的 JSON 序列化 / 转义方式，并确认该模板环境支持相应机制。</p>
+          <p><b>格式假设：</b>示例中的日期格式化代码假设输入类似 <code>2018/8/13 21:35</code>，并且至少包含年、月、日三个部分。若来源数据可能为空或格式不固定，应先检查宏值是否有效，再执行 <code>split()</code> 和索引访问；不要把这个简化示例当作通用日期解析器。</p>
+          <p><b>处理阶段：</b>该案例证明的是“这条具体处理链先完成酒馆宏替换，再将替换结果交给 EJS”。Universal Macro Bridge 本身不执行 EJS，也不会让所有第三方扩展自动获得宏支持；它同样不读取酒馆最终发送给模型的完整 Prompt。最终内容仍取决于各处理阶段的执行顺序及后续提示词处理。</p>
+        </section>
+
+        <section id="umb-help-backup">
+          <h3>13. 保存、备份与界面状态</h3>
+          <p>宏配置和界面展开 / 收起状态保存在 SillyTavern 扩展设置中。四个主区域、每条宏卡片、高级设置面板和接口分组会分别记忆展开状态。</p>
+          <p>「导出配置备份」会下载 JSON 文件。导入方式有两种：</p>
+          <ul>
+            <li><b>完整恢复（替换现有配置）：</b>用备份中的宏配置替换当前配置，操作前会要求确认。</li>
+            <li><b>合并导入（跳过重名宏）：</b>保留当前配置，只新增名称未冲突的宏。</li>
+          </ul>
+          <p>建议在批量修改或导入前先导出备份。界面展开 / 收起属于本地显示偏好，不影响宏输出；界面状态不会随宏配置备份导出。</p>
+        </section>
+
+        <section id="umb-help-troubleshoot">
+          <h3>14. 常见问题排查</h3>
+          <ul>
+            <li><b>扫描不到接口：</b>确认来源插件已启用并完成初始化；检查它是否把 Bridge 挂到 <code>globalThis</code>；也可以从来源插件文档中复制完整路径手动连接。</li>
+            <li><b>扫描到了接口但没有方法：</b>确认所选对象确实提供公开函数；闭包私有方法不会被扫描到。</li>
+            <li><b>测试成功但宏输出为空：</b>检查数据路径、状态条件、保留 / 排除规则、记录筛选和备用文本；先用 <code>@root</code> 测试整个返回值，再逐步缩小路径。</li>
+            <li><b>预览提示测试不匹配：</b>切换到该宏记录的来源接口，选择相同方法和参数后重新测试。</li>
+            <li><b>宏没有被酒馆识别：</b>确认名称以英文字母开头，后续只使用字母、数字、下划线或短横线；检查是否与其他宏重名，并确认当前酒馆宏引擎支持自定义宏。</li>
+            <li><b>异步宏第一次为空：</b>先点击「测试方法」等待结果缓存完成，再展开宏；异步宏不会阻塞酒馆的宏替换流程。</li>
+          </ul>
+          <p>如需报告问题，请同时提供 SillyTavern 版本、来源插件名称 / 版本、Bridge 路径、方法名、数据路径和控制台报错。分享配置前请先检查是否包含私人聊天内容。</p>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>

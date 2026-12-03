@@ -1,0 +1,12 @@
+{
+  "display_name": "Universal Macro Bridge",
+  "loading_order": 1,
+  "requires": [],
+  "optional": [],
+  "dependencies": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "OpenAI & 24ginGa",
+  "version": "1.0.0",
+  "auto_update": true
+}
