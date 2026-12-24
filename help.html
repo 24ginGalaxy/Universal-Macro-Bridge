@@ -4,7 +4,7 @@
     <header class="umb-help-dialog-head">
       <div>
         <b id="umb-help-title">Universal Macro Bridge 使用说明</b>
-        <div class="umb-muted">从连接接口到在提示词中使用宏 · 1.0.0</div>
+        <div class="umb-muted">从连接接口到在提示词中使用宏 · 1.1.0</div>
       </div>
       <button type="button" class="menu_button" data-help-close>关闭</button>
     </header>
@@ -13,7 +13,12 @@
         <b>目录</b>
         <a href="#umb-help-quick">1. 快速创建第一个宏</a>
         <a href="#umb-help-bridge">2. 选择正确的数据来源</a>
+        <a href="#umb-help-context">2.1 浏览 SillyTavern 上下文</a>
+        <a href="#umb-help-path-index">2.2 常用路径索引与内容查找</a>
         <a href="#umb-help-discovery">3. 发现接口与测试方法</a>
+        <a href="#umb-help-prompts">3.1 酒馆提示词注入提取</a>
+        <a href="#umb-help-viewer">3.2 完整查看器与 Token</a>
+        <a href="#umb-help-limits">3.3 性能与资源限制</a>
         <a href="#umb-help-paths">4. 数据路径写法</a>
         <a href="#umb-help-mappings">5. 多接口与多宏</a>
         <a href="#umb-help-status">6. 状态检查与备用文本</a>
@@ -29,37 +34,220 @@
       <div class="umb-help-content">
         <section id="umb-help-quick">
           <h3>1. 快速创建第一个宏</h3>
-          <p>最简单的流程只有四步。首次使用时，先不要改动状态检查、记录筛选、正则清洗等高级选项。</p>
+          <p>如果来源扩展提供公共 Bridge，最简单的流程只有四步。若它没有公开接口，请先阅读「选择正确的数据来源」，改用 Context 或提示词注入路线。首次使用时，先不要改动状态检查、记录筛选、正则清洗等高级选项。</p>
           <ol>
             <li>在「全局对象路径」填写来源插件公开的 Bridge 名称，例如千千结的 <code>qqj_v3_public_bridge_v1</code>，点击「检测接口」。</li>
             <li>在「发现的方法」中选择一个读取数据的方法，例如 <code>readMemory()</code>，点击「测试方法」。</li>
             <li>在「识别到的数据路径」中选择需要的字段，例如 <code>text</code>。</li>
             <li>填写宏名称，例如 <code>qqj_memory</code>，点击「创建宏」。宏名称只写名称本身，不要加花括号。</li>
           </ol>
-          <p>随后在 SillyTavern 支持宏替换的位置写入 <code>{{qqj_memory}}</code>。可以先用宏卡片中的「用最近一次测试数据预览」检查输出是否符合预期。</p>
+          <p>随后在 SillyTavern 支持宏替换的位置写入 <code>{{qqj_memory}}</code>。可以用宏卡片中的「切换到此接口并测试」自动恢复该宏的接口、方法和参数，再检查输出。</p>
           <p><b>新手建议：</b>先确保预览内容正确，再把宏放进提示词模板。不要一开始就同时启用多种筛选和清洗规则，否则不容易判断是哪项设置改变了结果。</p>
         </section>
 
         <section id="umb-help-bridge">
           <h3>2. 选择正确的数据来源</h3>
-          <p>本扩展读取的是其他扩展主动公开在 <code>globalThis</code> 上的 JavaScript Bridge。它不会自动读取其他扩展的闭包变量、模块私有状态或 SillyTavern 最终拼装好的完整提示词。</p>
-          <p>用于跨插件共享记忆时，优先选择来源插件专门提供的「提示词快照」或「注入快照」方法，例如 <code>getPromptSnapshot()</code>，而不是未经处理的内部数据库对象。这样通常更接近来源插件本轮准备注入的内容。</p>
-          <p>需要区分：Bridge 快照与最终发给模型的 Prompt 并非同一层数据。SillyTavern 和其他扩展仍可能在后续阶段追加、包装、截断或修改提示词。</p>
+          <p><b>先判断数据现在存放在哪里，不要一开始就盲目扫描。</b>一个扩展显示了记忆、状态或摘要，不代表这些内容一定能从任意位置读取。UMB 只能读取当前页面中确实暴露、且允许安全访问的数据。</p>
+          <table>
+            <thead><tr><th>来源</th><th>适合什么情况</th><th>一般从哪里开始</th></tr></thead>
+            <tbody>
+              <tr><td><b>公共 Bridge 接口</b></td><td>来源扩展明确提供了供其他扩展调用的数据接口，尤其是有文档或方法说明时。</td><td>在「寻找接口」输入扩展给出的对象路径，或扫描 <code>globalThis</code> 寻找候选对象。</td></tr>
+              <tr><td><b>SillyTavern 全局 API 对象</b></td><td>你想了解酒馆自身暴露了哪些 API 属性或运行时能力。它是偏开发者的探索入口，通常不是提取某个第三方扩展记忆数据的首选。</td><td>在上下文浏览器的来源选择中选「SillyTavern 全局 API 对象」。</td></tr>
+              <tr><td><b>SillyTavern Context</b></td><td>扩展没有提供公共 Bridge，但它把数据写入了酒馆可访问的聊天记录、角色数据或扩展设置等位置。</td><td>在上下文浏览器选择「SillyTavern.getContext() 上下文」，从相关分类逐层寻找。</td></tr>
+              <tr><td><b>提示词注入注册表</b></td><td>你要读取的内容已经通过酒馆的扩展提示词注册机制注册。</td><td>使用「从酒馆提示词注入创建宏」，按注入 ID 或正文关键词搜索。</td></tr>
+            </tbody>
+          </table>
+          <h4>路线 A：优先寻找扩展提供的公共 Bridge</h4>
+          <p>公共 Bridge 是来源扩展主动留给其他扩展使用的接口。它通常是一个挂在浏览器全局对象上的 JavaScript 对象，里面包含可调用的方法。可以把 <code>globalThis</code> 理解为当前酒馆页面的公共全局空间：扩展把 Bridge 对象放在这里，其他扩展才有机会按路径找到它。扩展模块内部的局部变量不一定会出现在 <code>globalThis</code> 上。比如来源扩展文档可能告诉你对象名是 <code>myMemoryBridge</code>，并提供 <code>getSnapshot()</code> 之类的读取方法。</p>
+          <ol>
+            <li>先查看来源扩展的设置页、帮助文档或发布说明，寻找「API」「Bridge」「公开接口」「供其他扩展调用」等说明。若文档提供了完整路径，直接复制到「全局对象路径」。</li>
+            <li>如果不知道路径，点击「扫描 globalThis」，再用扩展名称、功能关键词或你猜测的方法名搜索结果。扫描结果只是候选项，不是官方注册清单；未被扫描到不代表接口一定不存在。</li>
+            <li>选中候选路径并点击「检测接口」。这一步只列出可发现的方法，不执行它们。</li>
+            <li>优先测试来源扩展明确说明为读取用途的方法。看返回结果后，在数据路径中选择真正需要的字段，再创建宏。</li>
+          </ol>
+          <p><b>为什么优先选公共 Bridge？</b>因为接口由来源扩展定义，通常比猜测内部变量名更容易理解，也更有机会保持兼容。若来源扩展提供专门的快照方法，例如 <code>getPromptSnapshot()</code>，它往往比抓取整个内部对象更清晰。但具体方法名、参数和返回结构必须以来源扩展自身说明为准。</p>
+          <h4>路线 B：SillyTavern 全局 API 对象（进阶 / 少数场景）</h4>
+          <p><code>SillyTavern</code> 是酒馆向扩展暴露的全局 API 对象。它的重点是酒馆自身向扩展暴露的 API 表面，并不是所有第三方扩展内部数据的总仓库。可以把它理解为酒馆给开发者准备的工具箱目录：适合检查某个已知 API 属性是否存在、它是对象还是函数、下面是否有可读取的数据属性。它不是一个“自动抓取所有扩展状态”的入口。</p>
+          <p>在上下文浏览器选择「SillyTavern 全局 API 对象」后，可以按分类逐层展开。这个浏览器只检查属性和值：函数会显示为函数，不会被执行，也不能直接把函数注册成数据宏。因此，如果你希望调用一个 API 函数并读取它的返回值，这个浏览模式本身并不负责调用；应先查阅官方扩展开发文档，确认是否存在专门的读取入口。若你只是想读取聊天记录、当前角色或扩展设置，通常应该改选下一条路线的 <code>SillyTavern.getContext()</code> 上下文，而不是尝试把全局对象中的函数当成数据路径。</p>
+          <p>如果你不知道某个全局属性有什么用途，不要因为它出现在列表里就把它注册成宏。先查阅 <a href="https://docs.sillytavern.app/for-contributors/writing-extensions/" target="_blank" rel="noopener noreferrer">SillyTavern 官方扩展开发文档</a>，确认该属性的含义、返回值和兼容性。内部实现细节可能随酒馆版本变化。</p>
+          <h4>路线 C：SillyTavern Context（没有公共接口，但数据已存入酒馆）</h4>
+          <p>酒馆扩展开发文档使用的正式入口是 <code>SillyTavern.getContext()</code>，它返回酒馆当前应用上下文，其中包含聊天记录、角色信息、扩展设置和若干核心工具。UMB 的上下文浏览器会读取这个上下文，并允许你从根字段向下浏览。</p>
+          <p>这条路线适合这样的情况：一个记忆或状态扩展没有公开 Bridge，但它已经把数据保存在酒馆能访问的位置。例如，扩展可能把与某条消息关联的数据写进 <code>chat[].extra</code>，或者把配置与状态写入扩展设置。你可以先展开「聊天与消息」或「扩展与设置」等分类，再查看字段路径和数据摘要。</p>
+          <ul>
+            <li><b><code>chat[].extra</code>：</b>优先检查与聊天楼层绑定的扩展元数据。若来源扩展把内容保存到消息上，换聊天或重新载入后通常仍能随聊天数据读取；但是否保存、保存哪些字段，完全取决于来源扩展。</li>
+            <li><b>扩展设置相关字段：</b>适合寻找配置、开关或持久化的轻量状态；它不一定包含扩展运行时生成的全部内容。</li>
+            <li><b>角色 / 用户相关字段：</b>适合寻找与当前角色卡、用户或群组相关的数据；要确认它究竟是全局配置、角色数据还是当前会话数据。</li>
+          </ul>
+          <p><b>重要限制：</b>Context 不是万能的内存搜索器。它无法直接读取第三方扩展闭包里的局部变量、模块私有变量或从未保存到酒馆可访问对象中的数据。如果数据只存在于来源扩展内部、没有写入 Context 相关对象，也没有公共 Bridge，那么 UMB 无法凭空取得它。发现路径后建议先用完整查看器确认内容，再创建宏。</p>
+          <h4>路线 D：读取已经注册的提示词注入</h4>
+          <p>如果你想要的不是原始状态，而是扩展已经准备好并注册给酒馆的提示词文本，可以直接使用提示词注入列表。它读取 <code>SillyTavern.getContext().extensionPrompts</code> 中的注册条目。注意这只覆盖通过酒馆提示词注入机制注册的内容，不代表最终发给模型的完整 Prompt，也不保证包含其他扩展直接拼接到请求中的文本。</p>
+          <p><b>判断原则：</b>有明确、文档化的扩展接口，先用公共 Bridge；要找酒馆核心能力，查看全局 API；扩展没公开接口、但数据已落在聊天 / 角色 / 设置对象中，查看 Context；只想读取已注册的提示词文本，使用提示词注入列表。</p>
+          <p>还要区分数据快照与最终发给模型的 Prompt：酒馆和其他扩展仍可能在后续阶段追加、包装、截断或修改提示词。</p>
+        </section>
+
+        <section id="umb-help-context">
+          <h3>2.1 浏览 SillyTavern 上下文</h3>
+          <p>「浏览 SillyTavern 上下文」有两个数据根：<code>SillyTavern</code> 全局 API 对象，以及 <code>SillyTavern.getContext()</code> 返回的上下文对象。切换来源后，字段会按聊天与消息、角色与用户、提示词与世界书、扩展与设置、宏与命令、运行时接口等类别分组。分类是启发式整理，字段是否存在仍取决于当前酒馆版本和安装的扩展。</p>
+          <p>选择一个根字段后，只列出当前层级的直接子字段，不会递归铺平整个对象。可继续进入的对象 / 数组与数字、字符串、布尔值等单个数据值分组显示，避免把对象入口和叶子值混在同一清单。数组按每页 60 项浏览，可上一页、下一页或直接跳到最新 / 最后一页；对象也按页读取字段。路径栏提供后退、前进和回到所选根字段。Getter / Setter 不会被自动执行，函数会作为运行时字段显示，但不能创建普通数据宏。</p>
+          <p>如果用户只知道提示词中出现的实际文字、不知道变量名称，可使用本节新增的「按内容查找聊天数据」：它从最新消息向前扫描每条 <code>chat[]</code> 消息记录的自有元数据字段（包括 <code>extra</code> 与扩展直接写入消息对象的字段）的名称、完整路径和字符串内容，并把具体命中归并成规范化的 <code>chat[]</code> 通配符路径。默认不搜索消息正文，以控制扫描规模。</p>
+          <p>例如，可以寻找 <code>chat[].extra.qqj_v3_recall_receipt.injectionText</code>，读取聊天消息中保存的召回回执。该字段只有来源扩展完成持久化时才存在；数组通配符会收集所有匹配记录。宏会在每次展开时重新读取当前上下文或 API 对象。</p>
+        </section>
+
+        <section id="umb-help-path-index">
+          <h3>2.2 常用路径索引与内容查找</h3>
+          <p>酒馆聊天数组 <code>chat</code> 是最值得优先检查的数据入口。消息本身通常包含说话者、角色标志和正文等字段；扩展数据通常放在 <code>extra</code>，但也可能直接附加在消息对象上。字段名称和结构取决于 SillyTavern 版本、扩展及当前聊天；下面的索引是常见入口和已知示例，不保证每个安装都存在。</p>
+          <label for="umb-help-index-search"><b>按需求或关键词筛选索引</b></label>
+          <input id="umb-help-index-search" type="search" placeholder="例如：召回、记忆、summary、提示词、聊天正文">
+          <div class="umb-help-index-list">
+            <article data-help-index-item data-search="聊天 chat 消息 message 记录 数组 对象 全部入口 user assistant 用户 助手">
+              <b>聊天消息记录总入口</b>
+              <code>chat[]</code>
+              <small>逐条查看消息对象；再进入 <code>extra</code> 或其他字段。不要直接把整个聊天数组输出到提示词。</small>
+              <div><button type="button" class="menu_button" data-help-copy-path="chat[]">复制路径</button> <button type="button" class="menu_button" data-help-create-path="chat[]">创建宏</button></div>
+            </article>
+            <article data-help-index-item data-search="说话者 名称 name speaker user assistant 角色 角色名">
+              <b>消息说话者 / 名称</b>
+              <code>chat[].name</code>
+              <small>常见的消息名称字段；用于区分用户、助手或角色名称。当前消息结构可能因版本或扩展而异。</small>
+              <div><button type="button" class="menu_button" data-help-copy-path="chat[].name">复制路径</button> <button type="button" class="menu_button" data-help-create-path="chat[].name">创建宏</button></div>
+            </article>
+            <article data-help-index-item data-search="用户 user is_user 判断 标记 角色">
+              <b>用户消息标记</b>
+              <code>chat[].is_user</code>
+              <small>常见布尔标记，可作为宏的记录筛选条件；实际存在与否以当前消息对象为准。</small>
+              <div><button type="button" class="menu_button" data-help-copy-path="chat[].is_user">复制路径</button> <button type="button" class="menu_button" data-help-create-path="chat[].is_user">创建宏</button></div>
+            </article>
+            <article data-help-index-item data-search="系统 system is_system 标记 消息类型">
+              <b>系统消息标记</b>
+              <code>chat[].is_system</code>
+              <small>常见布尔标记，可用于识别系统消息；当前记录未提供该字段时不会有匹配结果。</small>
+              <div><button type="button" class="menu_button" data-help-copy-path="chat[].is_system">复制路径</button> <button type="button" class="menu_button" data-help-create-path="chat[].is_system">创建宏</button></div>
+            </article>
+            <article data-help-index-item data-search="召回 记忆 历史 回忆 memory recall recalled context 持久化 注入 injection 千千结">
+              <b>已保存的召回提示词正文（千千结）</b>
+              <code>chat[].extra.qqj_v3_recall_receipt.injectionText</code>
+              <small>从聊天消息保存的回执读取；只有回执持久化成功时才存在。适合生成结束后读取。</small>
+              <div><button type="button" class="menu_button" data-help-copy-path="chat[].extra.qqj_v3_recall_receipt.injectionText">复制路径</button> <button type="button" class="menu_button" data-help-create-path="chat[].extra.qqj_v3_recall_receipt.injectionText">创建宏</button></div>
+            </article>
+            <article data-help-index-item data-search="实时 提示词 注入 recall recalled context extensionPrompts system prompt slot 酒馆">
+              <b>当前生成阶段的召回提示词注入（千千结）</b>
+              <code>extensionPrompts.qqj_v3_recalled_context.value</code>
+              <small>来自当前 Context 的提示词注册表；属于临时注入，生成结束后可能被清空。</small>
+              <div><button type="button" class="menu_button" data-help-copy-path="extensionPrompts.qqj_v3_recalled_context.value">复制路径</button> <button type="button" class="menu_button" data-help-create-path="extensionPrompts.qqj_v3_recalled_context.value">创建宏</button></div>
+            </article>
+            <article data-help-index-item data-search="插件 扩展 自定义 数据 元数据 variables state chat extra">
+              <b>聊天消息上的扩展数据总入口</b>
+              <code>chat[].extra</code>
+              <small>适合先查看某条聊天消息附带了哪些扩展字段；字段多时请使用路径搜索，不建议直接把整个 extra 输出进提示词。</small>
+              <div><button type="button" class="menu_button" data-help-copy-path="chat[].extra">复制路径</button> <button type="button" class="menu_button" data-help-create-path="chat[].extra">创建宏</button></div>
+            </article>
+            <article data-help-index-item data-search="聊天 正文 消息 mes message assistant user 对话文本">
+              <b>聊天消息正文</b>
+              <code>chat[].mes</code>
+              <small>每条用户 / 助手消息的正文。数据量可能很大，通常先用记录筛选或只取最新几条，不建议不加筛选地注入整段聊天历史。</small>
+              <div><button type="button" class="menu_button" data-help-copy-path="chat[].mes">复制路径</button> <button type="button" class="menu_button" data-help-create-path="chat[].mes">创建宏</button></div>
+            </article>
+            <article data-help-index-item data-search="扩展提示词 prompt setExtensionPrompt extensionPrompts 注册表">
+              <b>酒馆扩展提示词注册表</b>
+              <code>extensionPrompts</code>
+              <small>查看所有通过 setExtensionPrompt 注册的条目；在「从酒馆提示词注入创建宏」中按 ID 或正文关键词查找更方便。</small>
+              <div><button type="button" class="menu_button" data-help-copy-path="extensionPrompts">复制路径</button> <button type="button" class="menu_button" data-help-create-path="extensionPrompts">创建宏</button></div>
+            </article>
+          </div>
+          <h4>按提示词内容选择搜索关键词</h4>
+          <div class="umb-help-index-list">
+            <article data-help-index-item data-search="召回 记忆 历史 memory recall recalled summary summarization 回忆 摘要 向量 检索">
+              <b>记忆 / 召回 / 历史</b>
+              <small>优先尝试提示词里最独特的一句，或 <code>recall</code>、<code>memory</code>、<code>summary</code>、<code>injectionText</code>。重点检查 <code>chat[].extra</code>。</small>
+            </article>
+            <article data-help-index-item data-search="状态 关系 人物 属性 state status relationship character persona affection trust 好感 立场">
+              <b>角色状态 / 关系 / 属性</b>
+              <small>可以尝试「当前状态」「关系」「好感」、<code>state</code>、<code>status</code>、<code>relationship</code>、<code>character</code>。</small>
+            </article>
+            <article data-help-index-item data-search="世界书 lorebook worldinfo book entry 条目 规则 设定 prompt instruction 注入">
+              <b>世界书 / 规则 / 设定</b>
+              <small>可以尝试「世界书条目」、设定中的独特词语、<code>worldinfo</code>、<code>lorebook</code>、<code>prompt</code>、<code>instruction</code>。</small>
+            </article>
+            <article data-help-index-item data-search="摘要 summary synopsis recap timeline 时间线 总结 当前剧情 事件">
+              <b>摘要 / 时间线 / 剧情总结</b>
+              <small>可以尝试「上次发生」「剧情摘要」、<code>summary</code>、<code>synopsis</code>、<code>timeline</code>、<code>recap</code>。</small>
+            </article>
+            <article data-help-index-item data-search="插件 扩展 metadata extra variables vars data custom 自定义 数据 字段名">
+              <b>插件自定义数据</b>
+              <small>如果不知道字段名，先搜索提示词正文中的独特词语；如果知道插件名称，可尝试插件 ID、短名称或其英文变量前缀。</small>
+            </article>
+          </div>
+          <p><b>不知道路径名时：</b>打开「浏览 SillyTavern 上下文」→ 选择 <code>SillyTavern.getContext() 上下文</code> → 展开「聊天与消息」→ 使用「按内容查找聊天数据」。输入你在主聊天提示词里实际看到的独特短语、变量名或字段名，例如「召回的记忆」「目前关系」「当前状态」「世界书条目」「injectionText」「relationship」。搜索会从最新消息向前遍历每条 <code>chat[]</code> 消息记录的自有元数据字段（包括 <code>extra</code> 与扩展直接写入消息对象上的字段），检查字段名、路径和字符串值，并给出可复制 / 可创建宏的通配符路径；相同通用路径会合并，并统计命中的消息数。多个关键词以空格分隔时，要求所有词同时出现在同一个字符串字段或同一条字段路径中。</p>
+          <p><b>大聊天的搜索策略：</b>默认只扫描最近 500 条消息的元数据字段（跳过 <code>mes</code> 正文），并分批让出界面响应时间；可以扩大到 2,000 条或全部（最多 5,000 条）。只有勾选「同时搜索聊天正文」才会检查 <code>mes</code>。全部模式最多检查最近 5,000 条消息；全局最多扫描 180,000 个节点和 20,000,000 个字符，每条消息最多检查 12,000 个节点、每个对象最多枚举 3,000 个直接字段，嵌套数组采样最多 30 项，结果最多显示 300 种通用路径。搜索会分块读取长字符串，并定期让出界面响应时间。提示达到安全上限时，可以缩小关键词范围、减少消息范围，或分成几次搜索。</p>
+          <p><b>宏输出提醒：</b>搜索命中某条消息，不等于应该把所有历史消息都注入主聊天。<code>chat[]</code> 会匹配所有消息；创建宏后可在宏设置中用「记录筛选」选最新记录、限定尾部数量，或只提取 <code>injectionText</code> 等目标字段。</p>
         </section>
 
         <section id="umb-help-discovery">
           <h3>3. 发现接口与测试方法</h3>
+          <h4>寻找接口路径</h4>
           <ul>
-            <li><b>手动连接：</b>在「全局对象路径」填写完整属性路径，例如 <code>myExtension.memoryBridge</code>，再点击「检测接口」。</li>
-            <li><b>自动扫描：</b>点击「扫描 globalThis」，可调整扫描深度，并用关键词搜索结果。扫描结果是候选对象，不是酒馆的官方插件清单。</li>
-            <li><b>候选接口筛选：</b>「可能的外部插件接口」只是按对象是否具有公开方法作辅助筛选；某些合法 Bridge 可能不会被识别。</li>
-            <li><b>测试参数：</b>参数必须填写 JSON 数组。无参数使用 <code>[]</code>；一个字符串参数示例为 <code>["关键词"]</code>；两个参数示例为 <code>["关键词", 3]</code>。</li>
+            <li><b>手动连接：</b>在「全局对象路径」填写完整属性路径，例如 <code>myExtension.memoryBridge</code>，再点击「检测接口」。如果路径由来源扩展文档给出，优先使用文档中的名称，不要自行猜测。</li>
+            <li><b>自动扫描：</b>点击「扫描 globalThis」，可调整扫描深度，并用关键词搜索结果。扫描只检查有限深度和有限数量的对象，结果是候选对象，不是酒馆的官方插件清单。</li>
+            <li><b>候选接口筛选：</b>「可能的外部插件接口」只是按对象是否具有可发现的公开方法作辅助筛选；只有数据属性、方法藏在闭包中或通过特殊代理暴露的对象可能不会被识别。</li>
           </ul>
-          <p>扫描只检查对象和方法，不会主动执行发现的方法。点击「测试方法」会真实调用所选方法，因此不要随意测试名称或用途不明、可能写入或删除数据的方法。</p>
+          <h4>「方法参数（JSON 数组）」到底是什么？</h4>
+          <p>它是调用所选 JavaScript 方法时，要按顺序传给该方法的<b>参数列表</b>。它不是数据路径、不是方法名称，也不是方法返回的数据。UMB 内部会把数组中的每一项按顺序作为一个独立参数传入方法。</p>
+          <table>
+            <thead><tr><th>方法预期调用形式</th><th>参数框填写</th><th>解释</th></tr></thead>
+            <tbody>
+              <tr><td><code>getMemory()</code></td><td><code>[]</code></td><td>不传任何参数。</td></tr>
+              <tr><td><code>search("关键词")</code></td><td><code>["关键词"]</code></td><td>传入一个字符串参数。</td></tr>
+              <tr><td><code>getFloor("角色", 3)</code></td><td><code>["角色", 3]</code></td><td>依次传入字符串和数字两个参数。</td></tr>
+              <tr><td><code>getRecord({id: "abc"})</code></td><td><code>[{"id":"abc"}]</code></td><td>传入一个对象参数。JSON 对象的键和值字符串都要使用双引号。</td></tr>
+              <tr><td><code>setTags(["a", "b"])</code></td><td><code>[["a", "b"]]</code></td><td>方法只接收一个数组参数，所以外层数组表示参数列表，内层数组才是那个参数本身。</td></tr>
+              <tr><td><code>check(true, null)</code></td><td><code>[true, null]</code></td><td>布尔值和空值可以直接写成 JSON 字面量。</td></tr>
+            </tbody>
+          </table>
+          <p><b>最容易弄错的地方：</b>参数框最外层必须始终是数组。若方法需要一个数组参数，要写成双层数组，例如 <code>[["a", "b"]]</code>；写成 <code>["a", "b"]</code> 就代表传入两个参数。</p>
+          <p>不清楚参数应该填什么时，先查看来源扩展文档或方法说明。UMB 只能发现方法名称，不能可靠推断每个参数的名称、类型、必填与否或默认值。无参数方法通常使用 <code>[]</code>。标准 JSON 不支持 <code>undefined</code>、注释、单引号字符串或尾随逗号；请使用 <code>null</code> 表示明确的空值。</p>
+          <h4>测试前先确认方法用途</h4>
+          <p>扫描只检查对象和方法，不会主动执行发现的方法。点击「测试方法」会真实调用所选方法，参数也会实际传入。名字像 <code>get</code> 或 <code>read</code> 不能保证它没有副作用；不要随意测试用途不明、可能写入、删除、清理、重置或触发生成任务的方法。最好从来源扩展文档中选明确标注为读取 / 查询 / 快照的方法。</p>
+          <p>如果方法返回 Promise，测试会等待结果并把它缓存起来；宏自身必须同步返回，因此宏展开时读取最近一次已完成的结果，相关限制见「异步接口的限制」。</p>
         </section>
+
+        <section id="umb-help-prompts">
+          <h3>3.1 酒馆提示词注入提取</h3>
+          <p>「从酒馆提示词注入创建宏」读取 <code>SillyTavern.getContext().extensionPrompts</code>。这个注册表保存通过酒馆 <code>setExtensionPrompt()</code> 注册的扩展提示词。刷新列表后，可以按注入 ID 或正文关键词搜索，也可以切换为只搜 ID / 只搜正文；命中正文时会显示一小段上下文片段。</p>
+          <p>每条注入会显示位置、深度、角色、字符数和 Token 估算。空内容也会保留，因为插件可能稍后才写入文本；已创建的宏在展开时会重新读取当前注册值。</p>
+          <p><b>注意 filter：</b>如果条目带有 <code>filter</code> 函数，酒馆可能只在条件满足时发送它。UMB 不会擅自执行第三方过滤函数。创建这种宏时会要求确认；确认后宏读取注册表原始 <code>value</code>，并不会继承来源插件的过滤条件。因此宏可能在来源插件本轮不发送时仍输出文本。请只对明确需要读取原始内容的条目确认创建。</p>
+          <p>此功能只覆盖通过酒馆扩展提示词注册机制写入的条目，不等于完整最终请求捕获；直接修改消息数组或在其他生成阶段追加的内容不一定会出现在注册表中。</p>
+        </section>
+
+        <section id="umb-help-viewer">
+          <h3>3.2 完整查看器与 Token 估算</h3>
+          <p>测试结果的短预览使用摘要，避免巨大对象一打开就被完整序列化。点击「完整查看数据」后，可以按需加载树形结构；每次展开节点分批显示子项，避免一次创建大量页面元素。也可以切换到完整文本 / JSON，复制完整内容或点击旁边的「导出文件」。宏清洗时，<code>Date</code> 会转换为 ISO 日期时间文本，<code>Map</code> 会转换为键值对数组，<code>Set</code> 会转换为普通数组，<code>Error</code> 会转换为包含名称、消息和堆栈的对象。</p>
+          <p>导出会分批遍历数据并让出界面响应时间；预览、JSON 整理和导出共用「最大序列化节点数」上限。达到上限时会保留明确的省略标记。超长内容会跳过同步 Token 估算，避免估算本身造成卡顿。</p>
+          <p>Token 估算器提供快速近似值；非常长的文本会跳过同步估算。也可以点击「用当前 tokenizer 计算」调用酒馆公开的 <code>getTokenCountAsync()</code>，按当前 tokenizer 计算。不同模型的 tokenizer 结果可能不同。</p>
+          <p>宏卡片的「切换到此接口并测试」会自动填入该宏保存的 Bridge 路径、方法和参数，然后执行测试；提示词注入宏则可直接刷新预览。</p>
+        </section>
+
+        <section id="umb-help-limits">
+          <h3>3.3 性能与资源限制</h3>
+          <p>主界面的「性能与资源限制」允许调整四项上限。默认值是为一般使用场景准备的折中方案；如果你处理的是很大的聊天记录或扩展返回对象，可以在理解风险后适当调高。设置会保存在扩展设置中，并随配置备份导出。</p>
+          <table>
+            <thead><tr><th>选项</th><th>默认值</th><th>可选范围</th><th>限制什么</th></tr></thead>
+            <tbody>
+              <tr><td>宏输出最大字符数</td><td>200,000</td><td>1,000–1,000,000</td><td>单条宏完成路径提取、筛选、格式化和正则替换后的最终字符数。超过后会截断并附加说明；备用文本也受此限制。</td></tr>
+              <tr><td>最大序列化节点数</td><td>50,000</td><td>1,000–200,000</td><td>测试预览、JSON 整理及数据导出时最多转换的节点数。达到上限后会显示省略标记。</td></tr>
+              <tr><td>最大筛选递归深度</td><td>24</td><td>4–128</td><td>宏清洗与结构化格式化时允许进入的嵌套层数。超过后该分支会以深度限制标记代替。</td></tr>
+              <tr><td>数据查看器最大节点数</td><td>2,500</td><td>100–10,000</td><td>树形查看器最多创建的界面节点。它不等同于可读取的数据总量；其余内容可以使用完整文本或导出。</td></tr>
+            </tbody>
+          </table>
+          <p><b>如何调整：</b>展开主界面的「性能与资源限制」，修改数值后点击「保存限制」。点击「恢复默认值」可以回到上述默认配置。输入超出允许范围时，插件会自动限制到最近的有效边界。</p>
+          <p><b>调高的代价：</b>更多字符和节点会占用更多内存与处理时间；更高的递归深度会增加深层对象处理风险；更多查看器节点会生成更多 DOM 元素，可能降低页面响应速度。不要把所有项目都调到最大值作为常规设置。</p>
+          <p>另外，宏数据处理还有固定的 100,000 预算：数组记录筛选最多扫描 100,000 项，递归清洗最多处理 100,000 个数据节点。它们与可调的递归深度是不同的保护：前者限制总处理量，后者限制对象嵌套层级。对于超过 100,000 项、而且必须检查完整数组才能确定的「最后 / 最新记录」或位置截取操作，插件会终止这次筛选：预览会显示错误，宏实际展开时会在浏览器控制台记录警告并返回备用文本，不会静默给出可能错误的结果。全局扫描、聊天搜索和 Context 浏览也有各自独立的采样 / 分页上限。</p>
+        </section>
+
+        
 
         <section id="umb-help-paths">
           <h3>4. 数据路径写法</h3>
+          <p>使用 <code>[]</code> 的通配路径可能跨多条聊天消息，而同名字段在不同消息中不一定始终是同一种 JavaScript 类型。数据路径发现会合并已采样消息中的类型；例如同时出现字符串和数组时显示为 <code>mixed (string / array)</code>。数组字段本身显示为 <code>array</code>，其元素路径（末尾带 <code>[]</code>）则显示元素类型，例如 <code>string</code>。</p>
           <table>
             <thead><tr><th>写法</th><th>含义</th></tr></thead>
             <tbody>
@@ -70,7 +258,7 @@
               <tr><td><code>memory.floors[0].summary</code></td><td>数组第 1 项的 summary 字段</td></tr>
             </tbody>
           </table>
-          <p>测试完成后，扩展会分析返回对象并列出发现的数据路径。路径下拉框只提供扫描到的候选项；也可以手动输入路径。若结果是数组，选择整个数组路径，再用「记录筛选」控制保留哪些记录。</p>
+          <p>测试完成后，扩展会分析返回对象并列出发现的数据路径。在本节的搜索框中可按路径、字段名或值摘要筛选候选项；选择下拉项后仍可手动修改路径。若结果是数组，选择整个数组路径，再用「记录筛选」控制保留哪些记录。</p>
         </section>
 
         <section id="umb-help-mappings">
@@ -87,24 +275,28 @@
             <li><b>等于 / 不等于指定值：</b>将状态字段转成文本后与预期值比较。</li>
             <li><b>路径存在：</b>只检查目标路径是否存在。</li>
             <li><b>为真值 / 为假值：</b>按 JavaScript 布尔值规则判断。</li>
-            <li><b>非空 / 为空：</b>检查值是否为 undefined、null 或空字符串。</li>
+            <li><b>非空 / 为空：</b>检查值是否为 undefined、null、空字符串或没有有效内容的空数组 / 普通对象；只含空内容的嵌套数组 / 对象也会被视为空。空 Map / Set 视为空，非空 Map / Set 视为有数据。</li>
           </ul>
           <p>状态路径留空表示不执行状态检查。「未获取到数据时返回」可填写备用文本；数据不存在、状态不满足或筛选结果为空时，会返回该备用文本。留空则返回空文本。</p>
         </section>
 
         <section id="umb-help-records">
           <h3>7. 数组 / 对象记录筛选</h3>
-          <p>「记录筛选（数组 / 对象）」用于按字段值选择记录。字段路径可写 <code>name</code> 或 <code>meta.updatedAt</code>。可添加多条条件，并选择 AND（全部满足）或 OR（满足任一）。</p>
-          <p><b>可用条件：</b>等于、不等于、包含、开头是、结尾是、存在、不存在、为真值、为假值、大于、大于等于、小于、小于等于、正则匹配。</p>
-          <p><b>值类型：</b>文本、数字、布尔值、Null。比较数字时选择数字类型；布尔值填写 <code>true</code> 或 <code>false</code>；「存在 / 不存在」和「为真值 / 为假值」不需要比较值。</p>
-          <p><b>处理顺序：</b>先按字段条件筛选；再按当前位置保留或删除开头 / 结尾 N 条；最后选择全部匹配记录、第一条匹配记录或按时间选最新记录；如填写「提取字段」，则输出该字段而不是整条记录。</p>
+          <p>「包含文本 / 数组含成员」在字符串字段上表示子字符串包含（例如 <code>"relationship_memory"</code> 包含 <code>"memory"</code>）；在数组字段上表示至少有一个数组成员与比较值相等，而不是对每个数组成员进行子字符串搜索。需要数组成员精确匹配时使用它；若要对数组中的对象字段筛选，请填写对应字段路径。</p>
+          <p>「记录筛选与集合处理」既可筛选对象记录，也可处理通配路径产生的标量数组。界面按实际执行顺序分为三步：按字段筛选、按位置截取、选择最终结果。普通对象按一条记录处理；数组按项逐条判断。对象记录的字段路径可写 <code>name</code> 或 <code>meta.updatedAt</code>；数组项本身是字符串、数字等标量时，用特殊路径 <code>$value</code> 或 <code>@value</code> 指向当前数组项。</p>
+          <p><b>可用条件：</b>等于、不等于、包含、开头是、结尾是、存在、不存在、为真值、为假值、非空（含数据）、为空（无数据）、大于、大于等于、小于、小于等于、正则匹配。字符串只有空白字符也会被视为无数据；空数组、没有有效内容的普通对象，以及只含空值 / 空字符串的嵌套数组 / 对象也会被视为无数据。Getter 不会为非空判断而主动执行。</p>
+          <p><b>值类型：</b>文本、数字、布尔值、Null。比较数字时选择数字类型；布尔值填写 <code>true</code> 或 <code>false</code>；「存在 / 不存在」「为真值 / 为假值」「非空 / 为空」不需要比较值。</p>
+          <p><b>处理顺序：</b>先按字段条件筛选；再按当前位置保留或删除开头 / 结尾 N 项；最后选择全部匹配项、第一项、最后一项、首个 / 最后一个非空值，或按时间选最新项；如填写「提取字段」，则输出该字段而不是整条记录。</p>
           <ul>
-            <li><b>只保留开头 / 结尾 N 条：</b>按数组当前排列顺序截取。</li>
-            <li><b>去掉开头 / 结尾 N 条：</b>按数组当前排列顺序删除。</li>
+            <li><b>最后一条匹配记录：</b>取数组当前顺序的最后一项，即使它是空值也会保留。</li>
+            <li><b>最后一个非空值：</b>按数组当前顺序从后向前寻找有数据的项；会跳过空字符串、空白字符串、空数组及没有有效内容的嵌套数组。</li>
+            <li><b>首尾位置处理：</b>只保留 / 去掉开头或结尾 N 项。它按数组现有顺序处理，不需要时间字段。</li>
             <li><b>按时间字段选最新一条：</b>填写排序路径，例如 <code>updatedAt</code>。支持数字、数字字符串和可解析的日期时间字符串；比较字段数值或时间戳，不依赖数组顺序。</li>
-            <li><b>按时间挑最新的非空字段：</b>先排除提取字段为空的记录，再按时间字段选最新记录。</li>
+            <li><b>按时间挑最新的非空字段：</b>先排除提取字段为空的项，再按时间字段选最新项。</li>
           </ul>
-          <p>如果数据路径指向普通对象而不是数组，字段条件仍可决定是否保留整个对象；对象只有一条记录，因此首尾 N 条和多条记录之间的最新排序不适用。</p>
+          <p><b>典型例子：跨消息提取召回正文。</b>数据路径填写 <code>chat[].extra.qqj_v3_recall_receipt.injectionText</code>。该通配路径会把每条消息中的字符串收集成一个数组；字段本身仍是字符串，数组是跨楼层聚合产生的。要提取最后一个有内容的楼层，选择「最后一个非空值（按数组顺序）」即可。若要显式过滤，可添加条件：字段路径 <code>$value</code>、运算符「非空（含数据）」。</p>
+          <p><b>嵌套数组：</b>若每个楼层的值本身还是数组，提取字段可填写 <code>@last</code>（该楼层数组的字面最后一项）或 <code>@lastNonEmpty</code>（该楼层数组中最后一个有内容的项），再选择「最后一个非空值」来确定最后一个有数据的楼层。</p>
+          <p>如果数据路径指向普通对象而不是数组，字段条件仍可决定是否保留整个对象；对象只有一项，因此首尾 N 项和多项之间的最新排序不适用。</p>
         </section>
 
         <section id="umb-help-path-filter">
@@ -162,7 +354,16 @@
             <li>异步 Bridge 方法：测试时会等待 Promise 完成并缓存结果；宏展开时读取最近一次已完成的缓存，同时在后台按频率限制尝试刷新。</li>
             <li>首次还没有缓存时：宏会输出备用文本或空文本，等异步结果完成后，再次展开宏才会使用新结果。</li>
           </ul>
-          <p>需要主动更新异步结果时，可以重新选择方法并点击「测试方法」。预览按钮使用最近一次匹配的测试结果；如果方法、参数或来源接口与该宏不匹配，需要切换到对应接口并重新测试。</p>
+          <p>需要主动更新异步结果时，可以重新选择方法并点击「测试方法」。点击宏卡片上的「切换到此接口并测试」，会自动设置该宏保存的来源接口、方法与参数，并立即执行测试；不需要手动把顶部配置栏调整成相同的值。</p>
+          <h4>缓存有效期与过期旧值宽限期</h4>
+          <p>主界面的「异步缓存管理」提供两个可调整时间：</p>
+          <ul>
+            <li><b>缓存有效期（默认 60 秒）：</b>这段时间内，缓存被视为新鲜数据。超过有效期后，下次宏展开时会在后台尝试刷新；如果这段时间没有展开宏，就不会主动轮询接口。</li>
+            <li><b>过期旧值宽限期（默认 300 秒）：</b>刷新期间或刷新失败时，允许暂时沿用最近一次成功结果的额外时间。宽限期设为 0，表示缓存一过有效期就不再使用旧值。</li>
+          </ul>
+          <p>默认设置下，一份缓存最多可使用 60 + 300 = 360 秒。超过这个年龄仍未刷新成功时，宏会改用该宏设置的「备用文本」（没有填写备用文本时输出空文本）。刷新失败不会立即清除旧缓存，但宏卡片会显示失败原因和上次成功更新时间。</p>
+          <p><b>刷新与并发：</b>相同 Bridge 路径、方法和参数对应同一个缓存签名。同一签名已有请求进行时，后续宏展开会复用正在进行的请求，不会重复发起请求；后台刷新对同一签名至少间隔 1 秒。成功结果才会更新时间；失败只记录错误并保留最后成功值。每个签名还会使用请求序号保护，避免较旧请求覆盖较新结果。</p>
+          <p><b>如何主动刷新：</b>展开对应宏卡片，点击「切换到此接口并测试」。测试成功后会立即更新缓存。缓存内容仅存放在当前页面会话的内存中；有效期和宽限期设置则会保存，并随配置备份导出。</p>
         </section>
 
         <section id="umb-help-ejs">
@@ -226,6 +427,7 @@
 长度：15
 是否字面量占位符：false</pre>
           <p>这个测试验证了宏替换结果可以在该 EJS 使用场景中赋值给变量、参与字符串拼接、条件判断、字符串分割与格式化，也可以检查类型、长度以及宏是否仍为未替换的字面量占位符。</p>
+          <p>即使理论上你仍然可以仅使用 EJS 来完成此类需求。<i>从技术原理上说，ST-Prompt-Template (EJS) 完全有能力完成从公开 HTTP API 拉取指定数据、解析 JSON，再将结果注入提示词的工作。</i>实际上你甚至可以试试看能不能全都只用 EJS。我有点好奇。</p>
           <p><b>重要：EJS 字符串安全。</b>上面的 <code>var bbsTime = '{{bbsTime}}';</code> 适用于本例中受控的日期时间字符串，不应直接用于任意第三方文本或记忆摘要。如果宏值包含单引号、反斜杠、换行符或其他 JavaScript 字符串特殊字符，可能破坏字符串字面量；不要把不可信文本直接拼进可执行的 EJS / JavaScript 代码。传递任意文本时，应使用模板引擎提供的安全数据绑定或正确的 JSON 序列化 / 转义方式，并确认该模板环境支持相应机制。</p>
           <p><b>格式假设：</b>示例中的日期格式化代码假设输入类似 <code>2018/8/13 21:35</code>，并且至少包含年、月、日三个部分。若来源数据可能为空或格式不固定，应先检查宏值是否有效，再执行 <code>split()</code> 和索引访问；不要把这个简化示例当作通用日期解析器。</p>
           <p><b>处理阶段：</b>该案例证明的是“这条具体处理链先完成酒馆宏替换，再将替换结果交给 EJS”。Universal Macro Bridge 本身不执行 EJS，也不会让所有第三方扩展自动获得宏支持；它同样不读取酒馆最终发送给模型的完整 Prompt。最终内容仍取决于各处理阶段的执行顺序及后续提示词处理。</p>
@@ -239,7 +441,8 @@
             <li><b>完整恢复（替换现有配置）：</b>用备份中的宏配置替换当前配置，操作前会要求确认。</li>
             <li><b>合并导入（跳过重名宏）：</b>保留当前配置，只新增名称未冲突的宏。</li>
           </ul>
-          <p>建议在批量修改或导入前先导出备份。界面展开 / 收起属于本地显示偏好，不影响宏输出；界面状态不会随宏配置备份导出。</p>
+          <p>完整恢复会一并恢复备份中的四项性能限制；合并导入只新增不重名的宏，保留当前全局接口路径和性能限制。建议在批量修改或导入前先导出备份。界面展开 / 收起属于本地显示偏好，不影响宏输出；界面状态不会随宏配置备份导出。</p>
+          <p>从 1.1.3 起，主界面、上下文浏览器、搜索结果、提示词列表、宏卡片和全局候选项的 HTML 渲染模板集中在独立的 <code>ui.js</code>；<code>index.js</code> 负责数据获取、状态和事件绑定，<code>style.css</code> 负责样式。安装时请保留 <code>index.js</code>、<code>ui.js</code>、<code>style.css</code> 与 <code>help.html</code> 在同一扩展目录。</p>
         </section>
 
         <section id="umb-help-troubleshoot">
@@ -248,7 +451,7 @@
             <li><b>扫描不到接口：</b>确认来源插件已启用并完成初始化；检查它是否把 Bridge 挂到 <code>globalThis</code>；也可以从来源插件文档中复制完整路径手动连接。</li>
             <li><b>扫描到了接口但没有方法：</b>确认所选对象确实提供公开函数；闭包私有方法不会被扫描到。</li>
             <li><b>测试成功但宏输出为空：</b>检查数据路径、状态条件、保留 / 排除规则、记录筛选和备用文本；先用 <code>@root</code> 测试整个返回值，再逐步缩小路径。</li>
-            <li><b>预览提示测试不匹配：</b>切换到该宏记录的来源接口，选择相同方法和参数后重新测试。</li>
+            <li><b>预览提示测试不匹配：</b>点击「切换到此接口并测试」，UMB 会自动恢复该宏记录的接口、方法和参数。</li>
             <li><b>宏没有被酒馆识别：</b>确认名称以英文字母开头，后续只使用字母、数字、下划线或短横线；检查是否与其他宏重名，并确认当前酒馆宏引擎支持自定义宏。</li>
             <li><b>异步宏第一次为空：</b>先点击「测试方法」等待结果缓存完成，再展开宏；异步宏不会阻塞酒馆的宏替换流程。</li>
           </ul>
